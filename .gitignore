@@ -1,0 +1,10 @@
+.vs/
+.vsconfig
+Binaries/
+*.sln
+Config/
+
+# Папки с генерируемыми и временными файлами
+Binaries/
+Intermediate/
+Saved/
