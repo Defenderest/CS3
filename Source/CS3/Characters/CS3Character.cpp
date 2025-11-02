@@ -20,6 +20,9 @@ ACS3Character::ACS3Character()
 {
 	// Set size for collision capsule
 	GetCapsuleComponent()->InitCapsuleSize(55.f, 96.0f);
+
+	GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -96.f));
+	GetMesh()->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
 		
 	// Create a CameraComponent	
 	FirstPersonCameraComponent = CreateDefaultSubobject<UCameraComponent>(TEXT("FirstPersonCamera"));
@@ -60,6 +63,10 @@ void ACS3Character::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 
 		// Looking
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &ACS3Character::Look);
+
+		// Crouching
+		EnhancedInputComponent->BindAction(CrouchAction, ETriggerEvent::Started, this, &ACS3Character::StartCrouch);
+		EnhancedInputComponent->BindAction(CrouchAction, ETriggerEvent::Completed, this, &ACS3Character::StopCrouch);
 	}
 	else
 	{
@@ -92,4 +99,14 @@ void ACS3Character::Look(const FInputActionValue& Value)
 		AddControllerYawInput(LookAxisVector.X);
 		AddControllerPitchInput(LookAxisVector.Y);
 	}
+}
+
+void ACS3Character::StartCrouch(const FInputActionValue& Value)
+{
+	Crouch();
+}
+
+void ACS3Character::StopCrouch(const FInputActionValue& Value)
+{
+	UnCrouch();
 }
