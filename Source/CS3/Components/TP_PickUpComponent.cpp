@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "TP_PickUpComponent.h"
+#include "../Weapon/WeaponBase.h"
 
 UTP_PickUpComponent::UTP_PickUpComponent()
 {
@@ -22,10 +23,17 @@ void UTP_PickUpComponent::OnSphereBeginOverlap(UPrimitiveComponent* OverlappedCo
 	ACS3Character* Character = Cast<ACS3Character>(OtherActor);
 	if(Character != nullptr)
 	{
-		// Notify that the actor is being picked up
-		OnPickUp.Broadcast(Character);
-
 		// Unregister from the Overlap Event so it is no longer triggered
 		OnComponentBeginOverlap.RemoveAll(this);
+
+		AWeaponBase* Weapon = Cast<AWeaponBase>(GetOwner());
+		if (Weapon)
+		{
+			Character->EquipWeapon(Weapon);
+			SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+
+		// Notify that the actor is being picked up
+		OnPickUp.Broadcast(Character);
 	}
 }

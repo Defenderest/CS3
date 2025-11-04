@@ -1,11 +1,14 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "CS3Character.h"
+#include "../Weapon/WeaponBase.h"
+#include "../Components/TP_WeaponComponent.h"
 #include "CS3Projectile.h"
 #include "Animation/AnimInstance.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
@@ -39,6 +42,15 @@ ACS3Character::ACS3Character()
 	//Mesh1P->SetRelativeRotation(FRotator(0.9f, -19.19f, 5.2f));
 	Mesh1P->SetRelativeLocation(FVector(-30.f, 0.f, -150.f));
 
+	// Initialize movement properties
+	WalkSpeed = 400.f;
+	SprintSpeed = 600.f; // 50% faster than WalkSpeed
+	bIsSprinting = false;
+
+	// Configure character movement
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+
+	EquippedWeapon = nullptr;
 }
 
 void ACS3Character::BeginPlay()
@@ -67,6 +79,13 @@ void ACS3Character::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 		// Crouching
 		EnhancedInputComponent->BindAction(CrouchAction, ETriggerEvent::Started, this, &ACS3Character::StartCrouch);
 		EnhancedInputComponent->BindAction(CrouchAction, ETriggerEvent::Completed, this, &ACS3Character::StopCrouch);
+
+		// Sprinting
+		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Started, this, &ACS3Character::StartSprint);
+		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Completed, this, &ACS3Character::StopSprint);
+
+		// Firing
+		EnhancedInputComponent->BindAction(FireAction, ETriggerEvent::Triggered, this, &ACS3Character::Fire);
 	}
 	else
 	{
@@ -110,3 +129,44 @@ void ACS3Character::StopCrouch(const FInputActionValue& Value)
 {
 	UnCrouch();
 }
+
+void ACS3Character::StartSprint(const FInputActionValue& Value)
+{
+	bIsSprinting = true;
+	GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
+}
+
+void ACS3Character::StopSprint(const FInputActionValue& Value)
+{
+	bIsSprinting = false;
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+}
+
+void ACS3Character::EquipWeapon(AWeaponBase* Weapon)
+{
+	if (Weapon)
+	{
+		// Detach and destroy old weapon if any
+		if (EquippedWeapon)
+		{
+			EquippedWeapon->Destroy();
+		}
+
+		EquippedWeapon = Weapon;
+
+		// Attach weapon to a socket
+		const FName SocketName = TEXT("GripPoint");
+		FAttachmentTransformRules AttachmentRules(EAttachmentRule::SnapToTarget, true);
+		EquippedWeapon->AttachToComponent(GetMesh1P(), AttachmentRules, SocketName);
+
+		// Set owner
+		EquippedWeapon->SetOwner(this);
+	}
+}
+
+void ACS3Character::Fire(const FInputActionValue& Value)
+{
+	// Ця функція не викликається, коли зброя екіпірована, оскільки
+	// компонент зброї перевизначає контекст вводу.
+}
+

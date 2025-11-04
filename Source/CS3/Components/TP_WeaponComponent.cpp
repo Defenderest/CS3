@@ -12,12 +12,36 @@
 #include "Animation/AnimInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "Engine/Engine.h"
 
 // Sets default values for this component's properties
 UTP_WeaponComponent::UTP_WeaponComponent()
 {
 	// Default offset from the character location for projectiles to spawn
 	MuzzleOffset = FVector(100.0f, 0.0f, 10.0f);
+
+	MagazineCapacity = 30;
+	ReserveAmmoCapacity = 90;
+
+	PrimaryComponentTick.bCanEverTick = true;
+}
+
+void UTP_WeaponComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	
+	CurrentAmmoInMagazine = MagazineCapacity;
+	CurrentReserveAmmo = ReserveAmmoCapacity;
+}
+
+void UTP_WeaponComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 0.f, FColor::Yellow, FString::Printf(TEXT("Ammo: %d / %d"), CurrentAmmoInMagazine, CurrentReserveAmmo));
+	}
 }
 
 
@@ -27,6 +51,17 @@ void UTP_WeaponComponent::Fire()
 	{
 		return;
 	}
+
+	if (CurrentAmmoInMagazine <= 0)
+	{
+		if (EmptyMagazineSound != nullptr)
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, EmptyMagazineSound, Character->GetActorLocation());
+		}
+		return;
+	}
+
+	CurrentAmmoInMagazine--;
 
 	// Try and fire a projectile
 	if (ProjectileClass != nullptr)
@@ -66,6 +101,32 @@ void UTP_WeaponComponent::Fire()
 	}
 }
 
+void UTP_WeaponComponent::Reload()
+{
+	if (CurrentReserveAmmo > 0 && CurrentAmmoInMagazine < MagazineCapacity)
+	{
+		if (ReloadSound != nullptr)
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, ReloadSound, Character->GetActorLocation());
+		}
+
+		if (ReloadAnimation != nullptr)
+		{
+			UAnimInstance* AnimInstance = Character->GetMesh1P()->GetAnimInstance();
+			if (AnimInstance != nullptr)
+			{
+				AnimInstance->Montage_Play(ReloadAnimation, 1.f);
+			}
+		}
+		
+		const int32 AmmoToReload = MagazineCapacity - CurrentAmmoInMagazine;
+		const int32 AmmoFromReserve = FMath::Min(AmmoToReload, CurrentReserveAmmo);
+
+		CurrentAmmoInMagazine += AmmoFromReserve;
+		CurrentReserveAmmo -= AmmoFromReserve;
+	}
+}
+
 bool UTP_WeaponComponent::AttachWeapon(ACS3Character* TargetCharacter)
 {
 	Character = TargetCharacter;
@@ -96,6 +157,9 @@ bool UTP_WeaponComponent::AttachWeapon(ACS3Character* TargetCharacter)
 		{
 			// Fire
 			EnhancedInputComponent->BindAction(FireAction, ETriggerEvent::Triggered, this, &UTP_WeaponComponent::Fire);
+
+			// Reload
+			EnhancedInputComponent->BindAction(ReloadAction, ETriggerEvent::Started, this, &UTP_WeaponComponent::Reload);
 		}
 	}
 

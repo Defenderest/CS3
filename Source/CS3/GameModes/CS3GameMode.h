@@ -6,8 +6,8 @@
 #include "GameFramework/GameModeBase.h"
 #include "CS3GameMode.generated.h"
 
-UCLASS(minimalapi)
-class ACS3GameMode : public AGameModeBase
+UCLASS()
+class CS3_API ACS3GameMode : public AGameModeBase
 {
 	GENERATED_BODY()
 
